@@ -95,9 +95,27 @@
     h1 { font-size: 29px; }
     .features { grid-template-columns: 1fr; }
   }
+
+  .iab-note {
+    background: #142240; border-bottom: 1px solid var(--line);
+    color: var(--text); font-size: 15px; line-height: 1.7;
+    padding: 12px 20px; text-align: center;
+  }
+  .iab-note[hidden] { display: none; }
+  .iab-note button {
+    display: inline-block; margin-top: 8px; padding: 8px 18px;
+    border: 1px solid var(--teal-light); border-radius: 12px;
+    background: transparent; color: var(--teal-light);
+    font: inherit; font-weight: 700; cursor: pointer;
+  }
 </style>
 </head>
 <body>
+
+<div class="iab-note" id="iab-note" hidden>
+  <span>If the download button does not open the App Store: tap ⋯ at the top of the screen, then “Open in browser”, or copy the link and open it in Safari.</span><br>
+  <button type="button" id="iab-copy">Copy link</button>
+</div>
 
 <header class="hero">
   <div class="wrap">
@@ -182,6 +200,42 @@
       var url = 'https://apps.apple.com/app/apple-store/id6758240191?pt=128149611&ct=' + ct + '&mt=8';
       var links = document.querySelectorAll('.store-link');
       for (var i = 0; i < links.length; i++) { links[i].href = url; }
+    } catch (e) {}
+  })();
+</script>
+<script>
+  /* TikTok in-app browser blocks the https App Store link ("Action can't be completed").
+     Inside it only: use the itms-apps:// scheme for the store buttons (same pt/ct/mt, so
+     campaign tracking is unchanged) and show a note + copy-link fallback. Other browsers untouched. */
+  (function () {
+    try {
+      if (!/musical_ly|BytedanceWebview|TikTok|Bytedance/i.test(navigator.userAgent)) { return; }
+      var ct = new URLSearchParams(window.location.search).get('ct') || '';
+      if (!/^[a-z0-9_]{1,40}$/i.test(ct)) { ct = 'landing_en'; }
+      var url = 'itms-apps://apps.apple.com/app/apple-store/id6758240191?pt=128149611&ct=' + ct + '&mt=8';
+      var links = document.querySelectorAll('.store-link');
+      for (var i = 0; i < links.length; i++) { links[i].href = url; }
+      var note = document.getElementById('iab-note');
+      var btn = document.getElementById('iab-copy');
+      if (note) { note.hidden = false; }
+      if (btn) {
+        btn.addEventListener('click', function () {
+          var done = function () { btn.textContent = 'Copied'; };
+          var page = window.location.href;
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(page).then(done, function () { fallback(page, done); });
+          } else { fallback(page, done); }
+        });
+      }
+      function fallback(text, done) {
+        try {
+          var ta = document.createElement('textarea');
+          ta.value = text; ta.setAttribute('readonly', '');
+          ta.style.position = 'fixed'; ta.style.opacity = '0';
+          document.body.appendChild(ta); ta.select();
+          document.execCommand('copy'); document.body.removeChild(ta); done();
+        } catch (e) {}
+      }
     } catch (e) {}
   })();
 </script>
