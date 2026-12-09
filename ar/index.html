@@ -102,6 +102,8 @@
     padding: 12px 20px; text-align: center;
   }
   .iab-note[hidden] { display: none; }
+  .iab-note.iab-flash { animation: iab-flash 1.2s ease-out 1; }
+  @keyframes iab-flash { 0% { background: var(--teal-dark); } 100% { background: #142240; } }
   .iab-note button {
     display: inline-block; margin-top: 8px; padding: 8px 18px;
     border: 1px solid var(--teal-light); border-radius: 12px;
@@ -113,7 +115,7 @@
 <body>
 
 <div class="iab-note" id="iab-note" hidden>
-  <span>إذا لم يفتح زر التحميل متجر التطبيقات: اضغط ⋯ أعلى الشاشة ثم «فتح في المتصفح»، أو انسخ الرابط وافتحه في Safari.</span><br>
+  <span>للتحميل من تيك توك: انسخ الرابط وافتحه في Safari ثم اضغط زر التحميل. أو اضغط ⋯ أعلى الشاشة واختر «فتح في المتصفح» إن ظهر لك.</span><br>
   <button type="button" id="iab-copy">نسخ الرابط</button>
 </div>
 
@@ -203,17 +205,21 @@
   })();
 </script>
 <script>
-  /* TikTok in-app browser blocks the https App Store link ("Action can't be completed").
-     Inside it only: use the itms-apps:// scheme for the store buttons (same pt/ct/mt, so
-     campaign tracking is unchanged) and show a note + copy-link fallback. Other browsers untouched. */
+  /* TikTok's in-app browser blocks every App Store navigation (https and itms-apps both fail with
+     "Action can't be completed"). Inside it only: tapping a store button shows the "open in browser"
+     steps instead of a dead end, with a copy-link fallback. Other browsers are untouched. */
   (function () {
     try {
       if (!/musical_ly|BytedanceWebview|TikTok|Bytedance/i.test(navigator.userAgent)) { return; }
-      var ct = new URLSearchParams(window.location.search).get('ct') || '';
-      if (!/^[a-z0-9_]{1,40}$/i.test(ct)) { ct = 'landing_ar'; }
-      var url = 'itms-apps://apps.apple.com/app/apple-store/id6758240191?pt=128149611&ct=' + ct + '&mt=8';
       var links = document.querySelectorAll('.store-link');
-      for (var i = 0; i < links.length; i++) { links[i].href = url; }
+      var flashNote = function (e) {
+        e.preventDefault();
+        var n = document.getElementById('iab-note');
+        if (!n) { return; }
+        window.scrollTo(0, 0);
+        n.classList.remove('iab-flash'); void n.offsetWidth; n.classList.add('iab-flash');
+      };
+      for (var i = 0; i < links.length; i++) { links[i].addEventListener('click', flashNote); }
       var note = document.getElementById('iab-note');
       var btn = document.getElementById('iab-copy');
       if (note) { note.hidden = false; }
